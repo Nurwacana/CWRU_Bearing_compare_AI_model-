@@ -21,7 +21,6 @@ Project CWRU Bearing Test/
 ├── PPT/                      # Final presentation deck (Presentasi_CWRU_Bearing_AI.pptx)
 ├── reports/
 │   └── figures/              # 300 DPI figures (.png) for presentation slides
-├── scripts/                  # Presentation generator script (generate_ppt.py)
 ├── src/                      # Shared modules (data_utils.py, features.py, cnn_model.py, inference.py)
 ├── tests/                    # Anti-leakage & pipeline unit tests (pytest)
 ├── app_gui.py                # Native desktop GUI (Tkinter + Matplotlib) for inference testing
