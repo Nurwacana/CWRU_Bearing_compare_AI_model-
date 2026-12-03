@@ -1,5 +1,6 @@
-"""Generate presentation PPT/Presentasi_CWRU_Bearing_AI.pptx from UNY template."""
+"""Generate presentation PPT/Presentasi_CWRU_Bearing_AI.pptx aligned with UNY Final Project template."""
 
+import io
 from pathlib import Path
 from PIL import Image
 from pptx import Presentation
@@ -19,28 +20,38 @@ TEAL = RGBColor(0x15, 0x60, 0x82)
 ORANGE = RGBColor(0xE9, 0x71, 0x32)
 GREEN = RGBColor(0x19, 0x6B, 0x24)
 CYAN = RGBColor(0x0F, 0x9E, 0xD5)
+GOLD = RGBColor(0xFF, 0xC0, 0x00)
 DARK_TEXT = RGBColor(0x1F, 0x29, 0x37)
 MUTED_TEXT = RGBColor(0x4B, 0x55, 0x63)
 LIGHT_BG = RGBColor(0xF3, 0xF6, 0xFA)
 HIGHLIGHT_BG = RGBColor(0xE6, 0xF4, 0xEA)
+CODE_BG = RGBColor(0x1E, 0x29, 0x3B)
+CODE_FG = RGBColor(0xE2, 0xE8, 0xF0)
 CARD_BORDER = RGBColor(0xCB, 0xD5, 0xE1)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
 FONT_NAME = "Arial"
+CODE_FONT = "Consolas"
 
 
 def set_notes(slide, text: str) -> None:
     """Set speaker notes for a slide."""
-    notes_slide = slide.notes_slide
-    tf = notes_slide.notes_text_frame
+    tf = slide.notes_slide.notes_text_frame
     tf.text = text.strip()
+
+
+def extract_uny_logo_bytes(template_slide) -> bytes | None:
+    """Extract UNY corner logo image bytes from a template content slide."""
+    for sh in template_slide.shapes:
+        if sh.shape_type == 13 and sh.left.inches < 0.5 and sh.top.inches < 0.5:
+            return sh.image.blob
+    return None
 
 
 def clear_template_body(slide) -> None:
     """Remove dummy content placeholders on template slides while preserving UNY header/footer."""
     to_remove = []
     for sh in slide.shapes:
-        top_in = sh.top.inches
-        if 1.15 <= top_in <= 6.40:
+        if 1.15 <= sh.top.inches <= 6.40:
             to_remove.append(sh._element)
     for el in to_remove:
         el.getparent().remove(el)
@@ -61,6 +72,87 @@ def set_slide_title(slide, title_text: str) -> None:
             run.font.bold = True
             run.font.color.rgb = TEAL
             return
+
+
+def add_uny_content_slide(prs: Presentation, title_text: str, slide_num: int, logo_bytes: bytes | None):
+    """Create a new BLANK slide styled with UNY header logo, top bar, title, and footer."""
+    slide = prs.slides.add_slide(prs.slide_layouts[1])
+
+    if logo_bytes:
+        slide.shapes.add_picture(
+            io.BytesIO(logo_bytes), Inches(0.07), Inches(0.11), width=Inches(0.63), height=Inches(0.62)
+        )
+
+    top_bar = slide.shapes.add_shape(
+        MSO_SHAPE.RECTANGLE, Inches(0.77), Inches(0.11), Inches(12.56), Inches(0.28)
+    )
+    top_bar.fill.solid()
+    top_bar.fill.fore_color.rgb = TEAL
+    top_bar.line.fill.background()
+
+    title_tb = slide.shapes.add_textbox(Inches(0.76), Inches(0.39), Inches(11.81), Inches(0.62))
+    ttf = title_tb.text_frame
+    ttf.word_wrap = True
+    tp = ttf.paragraphs[0]
+    tr = tp.add_run()
+    tr.text = title_text
+    tr.font.name = FONT_NAME
+    tr.font.size = Pt(28)
+    tr.font.bold = True
+    tr.font.color.rgb = TEAL
+
+    # UNY Footer
+    f_bar = slide.shapes.add_shape(
+        MSO_SHAPE.RECTANGLE, Inches(0.00), Inches(6.95), Inches(11.85), Inches(0.50)
+    )
+    f_bar.fill.solid()
+    f_bar.fill.fore_color.rgb = TEAL
+    f_bar.line.fill.background()
+    ftf = f_bar.text_frame
+    ftf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    ftf.margin_left = Inches(0.16)
+    fp = ftf.paragraphs[0]
+    fr = fp.add_run()
+    fr.text = "Kecerdasan Buatan        Hasan Zidni, S.T., M.T.,"
+    fr.font.name = FONT_NAME
+    fr.font.size = Pt(12)
+    fr.font.color.rgb = WHITE
+
+    num_box = slide.shapes.add_shape(
+        MSO_SHAPE.ROUNDED_RECTANGLE, Inches(11.24), Inches(6.92), Inches(0.50), Inches(0.46)
+    )
+    num_box.adjustments[0] = 0.25
+    num_box.fill.solid()
+    num_box.fill.fore_color.rgb = WHITE
+    num_box.line.color.rgb = NAVY
+    num_box.line.width = Pt(1.5)
+    ntf = num_box.text_frame
+    ntf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    np_ = ntf.paragraphs[0]
+    np_.alignment = PP_ALIGN.CENTER
+    nr = np_.add_run()
+    nr.text = str(slide_num)
+    nr.font.name = FONT_NAME
+    nr.font.size = Pt(12)
+    nr.font.color.rgb = MUTED_TEXT
+
+    uny_box = slide.shapes.add_shape(
+        MSO_SHAPE.RECTANGLE, Inches(11.92), Inches(6.95), Inches(1.41), Inches(0.50)
+    )
+    uny_box.fill.solid()
+    uny_box.fill.fore_color.rgb = GOLD
+    uny_box.line.fill.background()
+    utf = uny_box.text_frame
+    utf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    up = utf.paragraphs[0]
+    up.alignment = PP_ALIGN.CENTER
+    ur = up.add_run()
+    ur.text = "uny.ac.id"
+    ur.font.name = FONT_NAME
+    ur.font.size = Pt(13)
+    ur.font.color.rgb = WHITE
+
+    return slide
 
 
 def add_card(
@@ -114,9 +206,9 @@ def add_card(
 
     tb = slide.shapes.add_textbox(
         Inches(left + 0.16),
-        Inches(top + 0.56),
+        Inches(top + 0.54),
         Inches(width - 0.32),
-        Inches(height - 0.66),
+        Inches(height - 0.62),
     )
     tf = tb.text_frame
     tf.word_wrap = True
@@ -125,12 +217,65 @@ def add_card(
     tf.margin_top = Inches(0.04)
     for i, item in enumerate(bullets):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-        p.space_after = Pt(8)
+        p.space_after = Pt(7)
         run = p.add_run()
         run.text = f"•  {item}"
         run.font.name = FONT_NAME
         run.font.size = Pt(body_size)
         run.font.color.rgb = DARK_TEXT
+
+
+def add_code_card(
+    slide,
+    left: float,
+    top: float,
+    width: float,
+    height: float,
+    title: str,
+    code_lines: list[str],
+    accent_color: RGBColor = TEAL,
+    font_size: int = 13,
+) -> None:
+    """Add a dark code block card with Consolas monospace font (>= 12 pt per template)."""
+    card = slide.shapes.add_shape(
+        MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(top), Inches(width), Inches(height)
+    )
+    card.adjustments[0] = 0.03
+    card.fill.solid()
+    card.fill.fore_color.rgb = CODE_BG
+    card.line.color.rgb = accent_color
+    card.line.width = Pt(1.5)
+
+    header = slide.shapes.add_shape(
+        MSO_SHAPE.RECTANGLE, Inches(left), Inches(top), Inches(width), Inches(0.46)
+    )
+    header.fill.solid()
+    header.fill.fore_color.rgb = accent_color
+    header.line.fill.background()
+    htf = header.text_frame
+    htf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    htf.margin_left = Inches(0.14)
+    hp = htf.paragraphs[0]
+    hr = hp.add_run()
+    hr.text = title
+    hr.font.name = FONT_NAME
+    hr.font.size = Pt(19)
+    hr.font.bold = True
+    hr.font.color.rgb = WHITE
+
+    tb = slide.shapes.add_textbox(
+        Inches(left + 0.14), Inches(top + 0.54), Inches(width - 0.28), Inches(height - 0.62)
+    )
+    tf = tb.text_frame
+    tf.word_wrap = True
+    for i, line in enumerate(code_lines):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.space_after = Pt(2)
+        r = p.add_run()
+        r.text = line
+        r.font.name = CODE_FONT
+        r.font.size = Pt(font_size)
+        r.font.color.rgb = CODE_FG
 
 
 def add_bullets_box(
@@ -163,7 +308,7 @@ def add_bullets_box(
     for item in bullets:
         p = tf.paragraphs[0] if first else tf.add_paragraph()
         first = False
-        p.space_after = Pt(9)
+        p.space_after = Pt(8)
         r = p.add_run()
         r.text = f"•  {item}"
         r.font.name = FONT_NAME
@@ -213,7 +358,7 @@ def add_picture_fit(
 
 
 def style_cover_slide(slide) -> None:
-    """Customize Slide 0 (UNY Cover) with project title, subtitle, and author placeholder."""
+    """Customize Slide 0 (UNY Cover) with project title, subtitle, and author details."""
     for sh in slide.shapes:
         if not sh.has_text_frame:
             continue
@@ -270,54 +415,55 @@ def style_cover_slide(slide) -> None:
             r.font.color.rgb = TEAL
     set_notes(
         slide,
-        "Selamat pagi/siang Bapak/Ibu dan rekan-rekan. Hari ini saya mempresentasikan proyek akhir Kecerdasan Buatan tentang klasifikasi kerusakan bearing motor berbasis sinyal vibrasi menggunakan dataset CWRU.",
+        "Selamat pagi/siang Bapak/Ibu dan rekan-rekan. Saya Muhammad Nur Wicaksono mempresentasikan proyek akhir Kecerdasan Buatan tentang klasifikasi kerusakan bearing motor berbasis sinyal vibrasi CWRU.",
     )
 
 
 def build_presentation() -> None:
     prs = Presentation(str(TEMPLATE_PATH))
     slides = list(prs.slides)
+    logo_bytes = extract_uny_logo_bytes(slides[1])
 
     # Slide 1: Cover
     style_cover_slide(slides[0])
 
-    # Slide 2: Latar Belakang & Rumusan Masalah
+    # Slide 2: Deskripsi Kasus (Latar Belakang & Rumusan Masalah)
     s2 = slides[1]
     clear_template_body(s2)
-    set_slide_title(s2, "Latar Belakang & Rumusan Masalah")
+    set_slide_title(s2, "Deskripsi Kasus: Latar Belakang & Tujuan")
     add_card(
         s2, 0.70, 1.35, 5.75, 5.10,
         "Urgensi Predictive Maintenance",
         [
             "Bearing adalah komponen kritis penopang poros motor induksi.",
             "Kerusakan dini memicu getaran berlebih, downtime, dan biaya tinggi.",
-            "Pemantauan sinyal vibrasi akselerometer memungkinkan deteksi sebelum gagal total.",
+            "Sinyal vibrasi akselerometer memungkinkan deteksi sebelum gagal total.",
             "Dibutuhkan sistem AI otomatis yang akurat dan cepat di-inferensi.",
         ],
         accent_color=NAVY,
     )
     add_card(
         s2, 6.85, 1.35, 5.75, 5.10,
-        "Tujuan & Pendekatan Proyek",
+        "Tujuan & Perbandingan Model",
         [
             "Klasifikasi 10 kondisi bearing dari sinyal vibrasi mentah CWRU.",
-            "Bandingkan ML Klasik (fitur manual) vs Deep Learning 1D-CNN.",
-            "Terapkan pembagian data kronologis ketat agar bebas data leakage.",
-            "Bangun aplikasi Desktop GUI untuk demo inferensi secara interaktif.",
+            "Model 1 (ML Klasik): Logistic Regression, Random Forest, XGBoost.",
+            "Model 2 (Deep Learning): 1D-CNN end-to-end tanpa fitur manual.",
+            "Evaluasi bebas data leakage + aplikasi Desktop GUI interaktif.",
         ],
         accent_color=TEAL,
     )
     set_notes(
         s2,
-        "Kerusakan bearing merupakan salah satu penyebab utama kegagalan motor industri. Proyek ini membandingkan metode ML klasik berbasis fitur manual melawan 1D-CNN end-to-end dengan protokol evaluasi bebas data leakage.",
+        "Kerusakan bearing merupakan penyebab utama kegagalan motor industri. Proyek ini membandingkan pendekatan ML klasik berbasis fitur manual melawan Deep Learning 1D-CNN end-to-end.",
     )
 
-    # Slide 3: Dataset & Definisi Input-Output
+    # Slide 3: Dataset CWRU & Definisi Input-Output
     s3 = slides[2]
     clear_template_body(s3)
     set_slide_title(s3, "Dataset CWRU & Definisi Input–Output")
     add_card(
-        s3, 0.70, 1.35, 5.75, 2.50,
+        s3, 0.70, 1.35, 5.75, 2.45,
         "Input & Output Model",
         [
             "Input: Sinyal vibrasi 1D akselerometer (2.048 sampel / ~42,67 ms).",
@@ -379,12 +525,10 @@ def build_presentation() -> None:
         "Pada domain waktu terlihat jelas lonjakan impuls pada kondisi rusak dibanding kondisi normal. Sementara pada spektrum FFT, energi frekuensi tinggi di kisaran 2 hingga 4 kHz membedakan jenis kerusakan.",
     )
 
-    # Slide 5: Metodologi Preprocessing & Anti-Data Leakage
+    # Slide 5: Metode Preprocessing & Anti-Data Leakage
     s5 = slides[4]
     clear_template_body(s5)
-    set_slide_title(s5, "Metodologi Preprocessing & Anti-Data Leakage")
-
-    # Flow boxes
+    set_slide_title(s5, "Metode: Preprocessing & Anti-Data Leakage")
     steps = [
         ("1. Rekaman Utuh", "10 file .mat mentah\n(381k–489k sampel)", NAVY),
         ("2. Split Kronologis", "70% Awal = Train\n15% Tengah = Val\n15% Akhir = Test", TEAL),
@@ -420,10 +564,10 @@ def build_presentation() -> None:
         "Poin metodologi paling krusial adalah pemisahan kronologis 70-15-15 per rekaman sebelum windowing. Dengan cara ini, tidak ada kebocoran informasi temporal antara data latih, validasi, dan uji.",
     )
 
-    # Slide 6: Pendekatan 1 — ML Klasik
+    # Slide 6: Metode Model 1 — ML Klasik
     s6 = slides[5]
     clear_template_body(s6)
-    set_slide_title(s6, "Pendekatan 1: Baseline Machine Learning Klasik")
+    set_slide_title(s6, "Metode Model 1: Baseline ML Klasik")
     add_card(
         s6, 0.70, 1.35, 5.85, 2.55,
         "11 Fitur Manual (Time + FFT)",
@@ -454,20 +598,20 @@ def build_presentation() -> None:
     )
     set_notes(
         s6,
-        "Pada pendekatan ML klasik, setiap window sinyal diekstrak menjadi 11 fitur statistik domain waktu dan frekuensi. Kami melatih Logistic Regression, Random Forest, dan XGBoost dengan tuning khusus pada Validation Set.",
+        "Pada Model 1 (ML Klasik), setiap window sinyal diekstrak menjadi 11 fitur statistik domain waktu dan frekuensi, lalu dilatih menggunakan Logistic Regression, Random Forest, dan XGBoost pada Validation Set.",
     )
 
-    # Slide 7: Pendekatan 2 — Deep Learning 1D-CNN
+    # Slide 7: Metode Model 2 — Deep Learning 1D-CNN
     s7 = slides[6]
     clear_template_body(s7)
-    set_slide_title(s7, "Pendekatan 2: Deep Learning (1D-CNN PyTorch)")
+    set_slide_title(s7, "Metode Model 2: Deep Learning (1D-CNN)")
     add_card(
         s7, 0.70, 1.35, 11.90, 1.95,
         "Arsitektur End-to-End (Tanpa Fitur Manual)",
         [
             "Input langsung sinyal vibrasi mentah ternormalisasi (1 × 2.048) dengan 49.290 parameter.",
             "4 blok Conv1D (16→32→64→128 filter) + BatchNorm + ReLU + MaxPool + AdaptiveAvgPool.",
-            "Pelatihan: Adam (lr=1e-3), ReduceLROnPlateau, Early Stopping & Checkpoint pada val_loss.",
+            "Pelatihan: Adam (lr=1e-3, batch=32, max 40 epoch), Early Stopping & Checkpoint pada val_loss.",
         ],
         accent_color=NAVY,
         body_size=17,
@@ -480,15 +624,108 @@ def build_presentation() -> None:
     )
     set_notes(
         s7,
-        "Berbeda dengan ML klasik, 1D-CNN membaca langsung gelombang mentah 2.048 sampel tanpa ekstraksi fitur manual. Kurva training menunjukkan konvergensi cepat dan stabil dengan validation accuracy mencapai 100%.",
+        "Berbeda dengan ML klasik, Model 2 (1D-CNN) membaca langsung gelombang mentah 2.048 sampel tanpa ekstraksi fitur manual. Kurva training menunjukkan konvergensi cepat dan stabil dengan validation accuracy 100%.",
     )
 
-    # Slide 8: Hasil Evaluasi (Test Set — 342 Sampel)
+    # Slide 8: Model Matematika & Metrik Evaluasi (dari Template Slide 3)
     s8 = slides[7]
     clear_template_body(s8)
-    set_slide_title(s8, "Hasil Evaluasi Akhir (Test Set — 342 Sampel)")
+    set_slide_title(s8, "Model Matematika & Metrik Evaluasi")
+    add_card(
+        s8, 0.70, 1.32, 5.80, 3.05,
+        "Model 1: Ekstraksi Fitur & XGBoost",
+        [
+            "RMS = √( (1/N) Σ x[n]² ),  Crest = max|x[n]| / RMS",
+            "FFT: X[k] = Σ x[n] · e^(−j 2π k n / N)",
+            "Energi Spektral: E = Σ |X[k]|²",
+            "XGBoost: ŷᵢ = Σₘ fₘ(xᵢ),  fₘ ∈ F (ensemble M pohon)",
+        ],
+        accent_color=TEAL,
+        body_size=16,
+    )
+    add_card(
+        s8, 6.80, 1.32, 5.80, 3.05,
+        "Model 2: 1D-CNN & Cross-Entropy",
+        [
+            "Konvolusi 1D: zⱼ[t] = ReLU( Σₖ wⱼ,ₖ · x[t+k] + bⱼ )",
+            "Global Pooling: gⱼ = (1/T) Σₜ zⱼ[t]  (AdaptiveAvgPool)",
+            "Softmax: P(y=c | g) = exp(u_c) / Σ_m exp(u_m)",
+            "Loss: L = − Σ_c y_c · log P(y=c | g)",
+        ],
+        accent_color=NAVY,
+        body_size=16,
+    )
+    add_card(
+        s8, 0.70, 4.55, 11.90, 1.95,
+        "Metrik Evaluasi pada Test Set (10 Kelas Seimbang)",
+        [
+            "Accuracy = (Jumlah Prediksi Benar) / (Total Sampel Uji = 342)",
+            "Macro F1-Score = (1/10) Σ_c  2 · (Precision_c · Recall_c) / (Precision_c + Recall_c)",
+        ],
+        accent_color=GREEN,
+        body_size=17,
+    )
+    set_notes(
+        s8,
+        "Slide ini merangkum formulasi matematis kedua pendekatan. Model 1 menghitung RMS, Crest Factor, dan spektrum FFT untuk XGBoost, sedangkan Model 2 menerapkan konvolusi 1D dan Softmax Cross-Entropy. Evaluasi memakai Accuracy dan Macro F1-Score.",
+    )
 
-    # Table
+    # Slide 9: Code Model (dari Template Slide 4)
+    s9 = slides[8]
+    clear_template_body(s9)
+    set_slide_title(s9, "Code Model (Python: scikit-learn, XGBoost, PyTorch)")
+    add_code_card(
+        s9, 0.65, 1.32, 5.90, 5.20,
+        "Model 1: Fitur + XGBoost (src/features.py)",
+        [
+            "def extract_window_features(w, fs=48000):",
+            "    rms = np.sqrt(np.mean(w ** 2))",
+            "    crest = np.max(np.abs(w)) / max(rms, 1e-12)",
+            "    freqs, mag = compute_fft_spectrum(w, fs=fs)",
+            "    energy = np.sum(mag ** 2)",
+            "    return np.array([mean, rms, std, kurt,",
+            "        skew, ptp, crest, peak_f, peak_m, energy])",
+            "",
+            "# Notebook 03: Tuning pada Validation Set",
+            "xgb = XGBClassifier(n_estimators=200,",
+            "    max_depth=3, learning_rate=0.1)",
+            "xgb.fit(F_train, y_train)",
+        ],
+        accent_color=TEAL,
+        font_size=13,
+    )
+    add_code_card(
+        s9, 6.78, 1.32, 5.90, 5.20,
+        "Model 2: 1D-CNN (src/cnn_model.py)",
+        [
+            "class CNN1D(nn.Module):",
+            "    def __init__(self, num_classes=10):",
+            "        super().__init__()",
+            "        self.features = nn.Sequential(",
+            "            nn.Conv1d(1, 16, 15, stride=2, padding=7),",
+            "            nn.BatchNorm1d(16), nn.ReLU(), nn.MaxPool1d(2),",
+            "            nn.Conv1d(16, 32, 9, padding=4), ... ,",
+            "            nn.Conv1d(64, 128, 3, padding=1),",
+            "            nn.AdaptiveAvgPool1d(1),",
+            "        )",
+            "        self.classifier = nn.Sequential(",
+            "            nn.Flatten(), nn.Dropout(0.3),",
+            "            nn.Linear(128, 64), nn.ReLU(),",
+            "            nn.Linear(64, num_classes))",
+        ],
+        accent_color=NAVY,
+        font_size=13,
+    )
+    set_notes(
+        s9,
+        "Implementasi dibangun modular dalam Python 3.14 menggunakan scikit-learn, XGBoost, dan PyTorch. Kode inti ekstraktor fitur dan kelas CNN1D dipisahkan di folder src agar konsisten antara training, evaluasi, dan GUI.",
+    )
+
+    # Slide 10: Hasil Evaluasi Akhir (Test Set — 342 Sampel)
+    s10 = slides[9]
+    clear_template_body(s10)
+    set_slide_title(s10, "Hasil: 1D-CNN 100% Akurat & 3,4x Lebih Cepat")
+
     rows_data = [
         ["Model", "Pendekatan", "Test Accuracy", "Macro F1-Score", "Inferensi (ms/sampel)"],
         ["1D-CNN (PyTorch)", "Deep Learning (End-to-End)", "100.00%", "1.0000", "0.26 ms"],
@@ -496,7 +733,7 @@ def build_presentation() -> None:
         ["Random Forest", "ML Klasik (11 Fitur)", "95.03%", "0.9495", "0.98 ms"],
         ["XGBoost", "ML Klasik (11 Fitur)", "95.03%", "0.9489", "0.89 ms"],
     ]
-    tbl_shape = s8.shapes.add_table(5, 5, Inches(0.70), Inches(1.32), Inches(11.90), Inches(2.55))
+    tbl_shape = s10.shapes.add_table(5, 5, Inches(0.70), Inches(1.32), Inches(11.90), Inches(2.55))
     table = tbl_shape.table
     col_widths = [Inches(2.55), Inches(3.25), Inches(1.90), Inches(2.00), Inches(2.20)]
     for ci, cw in enumerate(col_widths):
@@ -523,28 +760,28 @@ def build_presentation() -> None:
             run.font.color.rgb = WHITE if r_idx == 0 else (GREEN if r_idx == 1 else DARK_TEXT)
 
     add_picture_fit(
-        s8,
+        s10,
         FIG_DIR / "model_comparison.png",
-        0.70, 4.12, 11.90, 2.55,
-        caption="1D-CNN unggul di akurasi (100%) sekaligus 3,4x lebih cepat dibanding ML klasik.",
+        0.70, 4.05, 11.90, 2.60,
+        caption="Konsisten dengan temuan Zhang et al. (2017): 1D-CNN melampaui fitur statistik manual pada CWRU.",
     )
     set_notes(
-        s8,
-        "Pada 342 sampel uji yang belum pernah dilihat, 1D-CNN meraih akurasi 100% dan Macro F1 1.0000 dengan waktu inferensi 0,26 ms per sampel, jauh lebih cepat daripada ML klasik yang membutuhkan waktu ekstraksi fitur FFT.",
+        s10,
+        "Pada 342 sampel uji, 1D-CNN meraih akurasi 100% dan Macro F1 1.0000 dengan waktu inferensi 0,26 ms per sampel, sekitar 3,4 kali lebih cepat daripada ML klasik yang membutuhkan waktu komputasi FFT.",
     )
 
-    # Slide 9: Analisis Confusion Matrix
-    s9 = slides[8]
-    clear_template_body(s9)
-    set_slide_title(s9, "Analisis Confusion Matrix (1D-CNN vs ML Klasik)")
+    # Slide 11: Analisis Confusion Matrix
+    s11 = slides[10]
+    clear_template_body(s11)
+    set_slide_title(s11, "Hasil: Analisis Confusion Matrix (Test Set)")
     add_picture_fit(
-        s9,
+        s11,
         FIG_DIR / "cm_all_models.png",
         0.55, 1.25, 6.75, 5.45,
         caption="Confusion Matrix 4 model pada Test Set (342 sampel).",
     )
     add_card(
-        s9, 7.50, 1.35, 5.15, 5.20,
+        s11, 7.50, 1.35, 5.15, 5.20,
         "Temuan Error Analysis",
         [
             "1D-CNN memprediksi 342/342 sampel tepat (0 kesalahan).",
@@ -556,16 +793,14 @@ def build_presentation() -> None:
         body_size=17,
     )
     set_notes(
-        s9,
+        s11,
         "Jika kita bedah confusion matrix, model ML klasik sebagian besar tertukar antara tingkat keparahan Ball_007 dan Ball_021 karena fitur statistik rata-rata menghilangkan detail impuls lokal, sedangkan 1D-CNN menangkapnya sempurna.",
     )
 
-    # Slide 10: Demo Sistem (Desktop GUI)
-    s10 = slides[9]
-    clear_template_body(s10)
-    set_slide_title(s10, "Demo Sistem: Desktop GUI (app_gui.py)")
+    # Slide 12: Demo Sistem (Desktop GUI)
+    s12 = add_uny_content_slide(prs, "Demo Sistem: Desktop GUI (app_gui.py)", 12, logo_bytes)
     add_card(
-        s10, 0.70, 1.28, 5.80, 1.85,
+        s12, 0.70, 1.28, 5.80, 1.85,
         "Aplikasi Native (Tkinter + Matplotlib)",
         [
             "Pilih sampel Test Set (filter kelas / acak) atau file .mat mentah.",
@@ -575,7 +810,7 @@ def build_presentation() -> None:
         body_size=16,
     )
     add_card(
-        s10, 6.75, 1.28, 5.85, 1.85,
+        s12, 6.75, 1.28, 5.85, 1.85,
         "Output Diagnostik Interaktif",
         [
             "Menampilkan prediksi kelas, confidence (%), dan latensi (ms).",
@@ -585,63 +820,88 @@ def build_presentation() -> None:
         body_size=16,
     )
     add_picture_fit(
-        s10,
+        s12,
         FIG_DIR / "demo_inference.png",
         0.70, 3.25, 11.90, 3.40,
-        caption="Contoh hasil inferensi sampel Test #0 menggunakan 1D-CNN (Confidence 100.0%).",
+        caption="Output inferensi interaktif: Sampel Test #0 -> Prediksi Normal (Confidence 100.0%).",
     )
     set_notes(
-        s10,
-        "Untuk memudahkan demonstrasi dan pengujian, kami juga membangun aplikasi desktop berbasis Tkinter di app_gui.py. Pengguna dapat memilih sampel uji maupun file mat mentah dan melihat prediksi serta spektrum frekuensinya.",
+        s12,
+        "Untuk demo dan pengujian langsung, kami membangun aplikasi desktop Tkinter di app_gui.py. Pengguna dapat memilih sampel Test Set atau file mat mentah dan membandingkan keempat model secara interaktif.",
     )
 
-    # Slide 11: Kesimpulan & Saran Pengembangan
-    s11 = slides[10]
-    clear_template_body(s11)
-    set_slide_title(s11, "Kesimpulan & Saran Pengembangan")
+    # Slide 13: Kesimpulan, Kelebihan-Keterbatasan & Saran
+    s13 = add_uny_content_slide(prs, "Kesimpulan, Kelebihan–Keterbatasan & Saran", 13, logo_bytes)
     add_card(
-        s11, 0.70, 1.35, 5.75, 5.10,
+        s13, 0.65, 1.32, 3.85, 5.20,
         "Kesimpulan Utama",
         [
             "1D-CNN meraih Akurasi 100% & Macro F1 1.0000 pada Test Set.",
             "Inferensi 1D-CNN 0,26 ms/sampel, >3x lebih cepat dari ML klasik.",
-            "ML klasik tetap kompetitif (~95%) dengan fitur domain waktu + FFT.",
-            "Split kronologis menjamin evaluasi bebas data leakage.",
+            "Split kronologis menjamin evaluasi valid bebas data leakage.",
         ],
         accent_color=GREEN,
-        body_size=17,
+        body_size=16,
     )
     add_card(
-        s11, 6.85, 1.35, 5.75, 5.10,
-        "Saran Pengembangan Ke Depan",
+        s13, 4.74, 1.32, 3.85, 5.20,
+        "Kelebihan & Keterbatasan",
         [
-            "Uji generalisasi lintas beban motor (cross-load 0, 1, 2, 3 HP).",
-            "Tambahkan uji ketahanan terhadap noise sinyal industri nyata.",
-            "Eksplorasi kuantisasi model (ONNX/INT8) untuk deployment edge/PLC.",
-            "Integrasikan monitoring kontinu dari sensor akselerometer real-time.",
+            "ML Klasik: fitur mudah diinterpretasi, namun akurasi ~95%.",
+            "1D-CNN: fitur otomatis & 100% akurat, namun butuh lebih banyak epoch.",
+            "Keterbatasan: dataset saat ini hanya pada beban motor 1 HP.",
+        ],
+        accent_color=NAVY,
+        body_size=16,
+    )
+    add_card(
+        s13, 8.83, 1.32, 3.85, 5.20,
+        "Saran Pengembangan",
+        [
+            "Uji generalisasi lintas beban motor (cross-load 0–3 HP).",
+            "Uji ketahanan terhadap noise sinyal industri nyata.",
+            "Kuantisasi ONNX/INT8 untuk deployment pada edge device.",
         ],
         accent_color=ORANGE,
-        body_size=17,
+        body_size=16,
     )
     set_notes(
-        s11,
-        "Sebagai kesimpulan, 1D-CNN terbukti unggul baik dari sisi akurasi maupun kecepatan inferensi untuk deteksi dini kerusakan bearing. Ke depan, penelitian dapat diperluas ke pengujian lintas beban motor 0 hingga 3 HP.",
+        s13,
+        "Kesimpulannya, 1D-CNN unggul baik dari akurasi maupun kecepatan inferensi, sementara ML klasik unggul di interpretabilitas fitur. Ke depan, model perlu diuji pada variasi beban motor 0 hingga 3 HP.",
     )
 
-    # Slide 12: Penutup & Tanya Jawab (new BLANK slide matching UNY theme)
-    s12 = prs.slides.add_slide(prs.slide_layouts[1])
-    # Top accent bar & bottom footer bar matching UNY theme
-    top_bar = s12.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.33), Inches(0.28))
+    # Slide 14: Daftar Pustaka (IEEE Format - dari Template Slide 10)
+    s14 = add_uny_content_slide(prs, "Daftar Pustaka (Referensi Ilmiah)", 14, logo_bytes)
+    add_card(
+        s14, 0.70, 1.35, 11.90, 5.15,
+        "Referensi Utama (Format IEEE)",
+        [
+            "[1] W. A. Smith and R. B. Randall, \"Rolling element bearing diagnostics using the Case Western Reserve University data: A benchmark study,\" Mechanical Systems and Signal Processing, vol. 64–65, pp. 100–131, 2015.",
+            "[2] W. Zhang, G. Peng, C. Li, Y. Chen, and Z. Zhang, \"A New Deep Learning Model for Fault Diagnosis with Good Anti-Noise and Domain Adaptation Ability on Raw Vibration Signals,\" Sensors, vol. 17, no. 2, p. 425, 2017.",
+            "[3] T. Chen and C. Guestrin, \"XGBoost: A Scalable Tree Boosting System,\" in Proc. 22nd ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining, 2016, pp. 785–794.",
+            "[4] Case Western Reserve University Bearing Data Center, \"Seeded Fault Test Data,\" Kaggle Dataset: brjapon/cwru-bearing-datasets.",
+        ],
+        accent_color=TEAL,
+        body_size=16,
+    )
+    set_notes(
+        s14,
+        "Berikut adalah daftar pustaka ilmiah yang menjadi acuan benchmark dataset CWRU, arsitektur 1D-CNN pada sinyal vibrasi mentah, serta algoritma XGBoost.",
+    )
+
+    # Slide 15: Penutup & Tanya Jawab
+    s15 = prs.slides.add_slide(prs.slide_layouts[1])
+    top_bar = s15.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.33), Inches(0.28))
     top_bar.fill.solid()
     top_bar.fill.fore_color.rgb = TEAL
     top_bar.line.fill.background()
 
-    bot_bar = s12.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(6.95), Inches(13.33), Inches(0.55))
+    bot_bar = s15.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(6.95), Inches(13.33), Inches(0.55))
     bot_bar.fill.solid()
     bot_bar.fill.fore_color.rgb = NAVY
     bot_bar.line.fill.background()
 
-    hero = s12.shapes.add_shape(
+    hero = s15.shapes.add_shape(
         MSO_SHAPE.ROUNDED_RECTANGLE, Inches(1.40), Inches(1.55), Inches(10.53), Inches(4.10)
     )
     hero.adjustments[0] = 0.05
@@ -649,7 +909,7 @@ def build_presentation() -> None:
     hero.fill.fore_color.rgb = NAVY
     hero.line.fill.background()
 
-    tb = s12.shapes.add_textbox(Inches(1.80), Inches(2.05), Inches(9.73), Inches(3.20))
+    tb = s15.shapes.add_textbox(Inches(1.80), Inches(2.05), Inches(9.73), Inches(3.20))
     tf = tb.text_frame
     tf.word_wrap = True
     p1 = tf.paragraphs[0]
@@ -674,13 +934,13 @@ def build_presentation() -> None:
     p3 = tf.add_paragraph()
     p3.alignment = PP_ALIGN.CENTER
     r3 = p3.add_run()
-    r3.text = "Notebook 01–05  |  Unit Tests (7/7 Passed)  |  Desktop GUI (app_gui.py)"
+    r3.text = "Muhammad Nur Wicaksono (24051030037)  |  Notebook 01–05  |  GUI (app_gui.py)"
     r3.font.name = FONT_NAME
     r3.font.size = Pt(17)
     r3.font.color.rgb = WHITE
 
     set_notes(
-        s12,
+        s15,
         "Demikian presentasi proyek akhir Kecerdasan Buatan kami. Terima kasih atas perhatiannya, silakan jika ada pertanyaan atau diskusi.",
     )
 
