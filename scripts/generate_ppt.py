@@ -251,7 +251,7 @@ def style_cover_slide(slide) -> None:
             p = tf.paragraphs[0]
             p.alignment = PP_ALIGN.CENTER
             r = p.add_run()
-            r.text = "Nama Mahasiswa  (NIM: XXXXXXXXXXX)"
+            r.text = "Muhammad Nur Wicaksono  (NIM: 24051030037)"
             r.font.name = FONT_NAME
             r.font.size = Pt(18)
             r.font.bold = True
