@@ -1,0 +1,57 @@
+import numpy as np
+import torch
+from pathlib import Path
+
+from src.data_utils import (
+    CLASS_NAMES,
+    load_raw_signals,
+    chronological_split_and_window,
+    fit_transform_scaler,
+)
+from src.features import FEATURE_NAMES, extract_features_batch
+from src.cnn_model import CNN1D
+
+
+def test_ir014_loads_exact_x175_key():
+    signals = load_raw_signals(Path("data/raw"))
+    assert len(signals) == 10
+    assert set(signals.keys()) == set(CLASS_NAMES)
+    assert signals["IR_014"].shape == (381890,)
+
+
+def test_chronological_split_and_window_no_leakage():
+    dummy = {
+        c: np.arange(20480, dtype=np.float64) + idx * 100000
+        for idx, c in enumerate(CLASS_NAMES)
+    }
+    X_tr, y_tr, X_va, y_va, X_te, y_te = chronological_split_and_window(
+        dummy, window_size=2048
+    )
+    assert X_tr.shape[1:] == (2048,)
+    assert X_va.shape[1:] == (2048,)
+    assert X_te.shape[1:] == (2048,)
+    assert X_tr[y_tr == 0].max() < X_va[y_va == 0].min()
+    assert X_va[y_va == 0].max() < X_te[y_te == 0].min()
+
+
+def test_scaler_fit_only_on_train():
+    X_tr = np.zeros((10, 2048), dtype=np.float64)
+    X_tr[:, :1024] = 1.0
+    X_va = np.full((5, 2048), 50.0)
+    X_te = np.full((5, 2048), 100.0)
+    X_tr_s, X_va_s, X_te_s, _ = fit_transform_scaler(X_tr, X_va, X_te)
+    assert np.isclose(X_tr_s.mean(), 0.0, atol=1e-6)
+    assert X_va_s.mean() > 10.0 and X_te_s.mean() > 20.0
+
+
+def test_extract_features_handles_constant_signal():
+    X = np.ones((3, 2048), dtype=np.float64)
+    feats = extract_features_batch(X)
+    assert feats.shape == (3, len(FEATURE_NAMES))
+    assert np.all(np.isfinite(feats))
+
+
+def test_cnn1d_forward_shape():
+    model = CNN1D(num_classes=10)
+    out = model(torch.randn(4, 1, 2048))
+    assert out.shape == (4, 10)
