@@ -55,3 +55,26 @@ def test_cnn1d_forward_shape():
     model = CNN1D(num_classes=10)
     out = model(torch.randn(4, 1, 2048))
     assert out.shape == (4, 10)
+
+
+def test_bearing_predictor_test_sample():
+    from src.inference import BearingPredictor
+
+    predictor = BearingPredictor(Path("."))
+    res = predictor.predict_test_sample(0, "1D-CNN")
+    assert res["pred_label"] in CLASS_NAMES
+    assert res["true_label"] in CLASS_NAMES
+    assert 0.0 <= res["confidence"] <= 100.0
+    assert len(res["probs"]) == 10
+    assert np.isclose(sum(res["probs"].values()), 100.0, atol=1e-2)
+
+
+def test_bearing_predictor_raw_mat_file():
+    from src.inference import BearingPredictor
+
+    predictor = BearingPredictor(Path("."))
+    res = predictor.predict_mat_file(Path("data/raw/IR014_1_175.mat"), window_idx=0, model_name="XGBoost")
+    assert res["pred_label"] in CLASS_NAMES
+    assert len(res["signal"]) == 2048
+    assert res["true_label"] == "IR_014 (Raw .mat)"
+

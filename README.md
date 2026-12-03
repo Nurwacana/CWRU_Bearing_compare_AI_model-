@@ -56,3 +56,8 @@ Project CWRU Bearing Test/
    - `notebooks/03_baseline_ml_klasik.ipynb`
    - `notebooks/04_deep_learning_1dcnn.ipynb`
    - `notebooks/05_evaluasi_dan_demo_inferensi.ipynb`
+4. Jalankan aplikasi **Desktop GUI (Tkinter)** untuk demo & testing inferensi interaktif:
+   ```bash
+   python app_gui.py
+   ```
+   *(Mendukung pemilihan sampel dari Test Set maupun file `.mat` mentah, serta perbandingan langsung antar 4 model: 1D-CNN, XGBoost, Random Forest, dan Logistic Regression.)*
