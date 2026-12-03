@@ -78,3 +78,22 @@ def test_bearing_predictor_raw_mat_file():
     assert len(res["signal"]) == 2048
     assert res["true_label"] == "IR_014 (Raw .mat)"
 
+
+def test_gui_toggle_source_mode():
+    import tkinter as tk
+    from app_gui import BearingInferenceGUI
+    from src.inference import BearingPredictor
+
+    predictor = BearingPredictor(Path("."))
+    root = tk.Tk()
+    try:
+        app = BearingInferenceGUI(root, predictor)
+        app.source_mode.set("mat")
+        app._toggle_source_mode()
+        assert app.mat_frame.winfo_manager() == "pack"
+        app.source_mode.set("test")
+        app._toggle_source_mode()
+        assert app.test_frame.winfo_manager() == "pack"
+    finally:
+        root.destroy()
+

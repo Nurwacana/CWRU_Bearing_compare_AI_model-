@@ -128,10 +128,10 @@ class BearingInferenceGUI:
         self.mat_spin.pack(fill=tk.X, pady=(2, 0))
 
         # Model selection
-        model_frame = ttk.LabelFrame(sidebar, text="3. Pilih Model", padding=10)
-        model_frame.pack(fill=tk.X, pady=(0, 10))
+        self.model_frame = ttk.LabelFrame(sidebar, text="3. Pilih Model", padding=10)
+        self.model_frame.pack(fill=tk.X, pady=(0, 10))
         model_combo = ttk.Combobox(
-            model_frame,
+            self.model_frame,
             textvariable=self.model_name,
             values=MODEL_NAMES,
             state="readonly",
@@ -180,10 +180,10 @@ class BearingInferenceGUI:
     def _toggle_source_mode(self) -> None:
         if self.source_mode.get() == "test":
             self.mat_frame.pack_forget()
-            self.test_frame.pack(fill=tk.X, pady=(0, 10), before=self.root.nametowidget(self.test_frame.winfo_parent()).winfo_children()[3])
+            self.test_frame.pack(fill=tk.X, pady=(0, 10), before=self.model_frame)
         else:
             self.test_frame.pack_forget()
-            self.mat_frame.pack(fill=tk.X, pady=(0, 10), before=self.root.nametowidget(self.mat_frame.winfo_parent()).winfo_children()[3])
+            self.mat_frame.pack(fill=tk.X, pady=(0, 10), before=self.model_frame)
 
     def _on_filter_change(self) -> None:
         indices = self.predictor.get_test_indices_by_class(self.class_filter.get())
