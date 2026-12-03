@@ -33,12 +33,12 @@ Project CWRU Bearing Test/
 
 ## Ringkasan Hasil Evaluasi (Test Set — 342 Sampel)
 
-| Model | Pendekatan | Test Accuracy | Macro F1-Score | Avg Inference (ms/sampel) |
-|---|---|---:|---:|---:|
-| **1D-CNN (PyTorch)** | Deep Learning (End-to-End) | **1.0000** | **1.0000** | **0.2601** |
-| **Logistic Regression** | ML Klasik (11 Fitur Time+FFT) | 0.9561 | 0.9558 | 0.8751 |
-| **Random Forest** | ML Klasik (11 Fitur Time+FFT) | 0.9503 | 0.9495 | 0.9804 |
-| **XGBoost** | ML Klasik (11 Fitur Time+FFT) | 0.9503 | 0.9489 | 0.8858 |
+| Model                         | Pendekatan                    |    Test Accuracy |   Macro F1-Score | Avg Inference (ms/sampel) |
+| ----------------------------- | ----------------------------- | ---------------: | ---------------: | ------------------------: |
+| **1D-CNN (PyTorch)**    | Deep Learning (End-to-End)    | **1.0000** | **1.0000** |          **0.2601** |
+| **Logistic Regression** | ML Klasik (11 Fitur Time+FFT) |           0.9561 |           0.9558 |                    0.8751 |
+| **Random Forest**       | ML Klasik (11 Fitur Time+FFT) |           0.9503 |           0.9495 |                    0.9804 |
+| **XGBoost**             | ML Klasik (11 Fitur Time+FFT) |           0.9503 |           0.9489 |                    0.8858 |
 
 ## Cara Menjalankan Proyek
 
